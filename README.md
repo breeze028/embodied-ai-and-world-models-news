@@ -2,195 +2,186 @@
 
 > 具身智能与世界模型每日研究动态与论文精读。
 
-**最新一期：2026-11-19** ｜ [日报原文](news/2026-11-19.md) · [精读索引](paper-reading/news/2026-11-19/README.md) · [历史归档](#历史归档)
+**最新一期：2026-11-22** ｜ [日报原文](news/2026-11-22.md) · [精读索引](paper-reading/news/2026-11-22/README.md) · [历史归档](#历史归档)
 
 ---
 
-<!-- 本段由 codex-deployment/update_readme.py 从 news/2026-11-19.md 自动镜像，请勿手工编辑 -->
+<!-- 本段由 codex-deployment/update_readme.py 从 news/2026-11-22.md 自动镜像，请勿手工编辑 -->
 
-## 2026-11-19 Embodied AI & World Models Daily
+## 2026-11-22 Embodied AI & World Models Daily
 
 > 面向具身智能 / Robotics 研究员与工程师的研究与工程资讯。
-> 主窗口：北京时间 2026-11-19 00:00–23:59；补充窗口：11 月 17–18 日。以首次提交或官方发布的实际时间归属，不以 arXiv 公告日代替。
-> **来源检查不完整：** 官方 recent 已覆盖至 20 日公告，本期取得 113 项实际属于 19 日的相关候选；Physical Intelligence 返回 429，Hugging Face 机构模型接口超时，Phoenix 作者代码入口连接中断。已核实论文内容可阅读，但不能据此保证所有机构、权重与社区动态穷尽。
+>
+> **本期为周末补充窗口研究精选，主窗口检查不完整。** 目标窗口为北京时间 11 月 22 日 00:00–23:59；论文按实际首次提交时间归入 11 月 20–21 日补充窗口，不以 23 日公告时间冒充新投稿。官方已返回列表中未检出 22 日首次提交，周日稿件可能尚待公告；精确日期 API 超时，因此不能据此判定 22 日没有资讯。另收录 22 日新建、此前已披露模型的一个工程仓库。
 
 ### 🔥 今日必读
 
-#### 1. 【World-Action Model · 表征学习】Phoenix：让世界动作模型保留场景结构
+以下两篇均来自补充窗口，均已完成全文精读和代表图视觉审查。
 
-**来源：** [arXiv:2611.24938v1](https://arxiv.org/abs/2611.24938v1)（cs.RO；中科院自动化所、Anyverse Dynamics 等）  
+#### 1. 【触觉 / VLA】TacInno：只学习视觉与动作尚未解释的接触变化
+
+**来源：** [arXiv:2611.26405v1](https://arxiv.org/abs/2611.26405v1)（上海科技大学、中科院 IAII、北京大学等）  
 **类型：** Paper  
-**发布时间：** 2026-11-19 02:59:04（北京时间，首次提交）  
-**评分：** 90/100（91、89 两次评分均值）  
-**关键词：** Scene Structure · Dual-Teacher Distillation · Causal Compression
+**首次提交：** 2026-11-20 00:53:19 北京时间，补充窗口  
+**评分：** 88.5/100（独立两评 89、88）  
+**关键词：** Tactile · VLA · Contact Dynamics
 
-**一句话：** 用几何与时序语义双教师训练场景编码器，再以 CS-VAE 将结构特征压为可生成潜变量，与外观潜变量和动作共同去噪，改善操作泛化。
+**一句话：** 用视觉和执行动作作条件，把未来触觉中额外的信息压成 16-bit 创新码，再以码预测辅助训练当前触觉表示；部署时移除标签生成器和辅助头。
 
-![Phoenix 双教师、因果压缩与联合动作预测](paper-reading/news/2026-11-19/phoenix/images/page_003_fig_figure_2_review.png)
+![TacInno: Teaching Vision-Language-Action Models the Contact Dynamics Beyond Vision and Action 方法总览](paper-reading/news/2026-11-22/tacinno/images/page_005_fig_figure_3_review.png)
 
 **技术要点：**
 
-- VGGT-Ω 和 V-JEPA 2.1-L 向 DINOv3 图像主干蒸馏；部署只保留 EMA 主干。CS-VAE 保持空间 patch 网格，将九帧因果压成三帧，48 通道结构与 48 通道外观拼接。
-- 视频/动作专家采用非对称注意力，当前视觉不看未来，视觉不看动作，动作可看两者；十步 Euler 联合预测未来潜变量与 32 步动作。80 维统一控制接口仍需本体映射和专门后训练。
-- 无 WAM 预训练消融中，Phoenix 特征固定 PCA 压缩为 84.4%，换 CS-VAE 达 88.2%；完整预训练后 LIBERO-Plus 为 94.8%，RoboTwin C2R 为 72.4%。后者比表中最强对照高 0.5 个百分点，并非所有任务压倒性领先。
-- **边界：** 真实 RoboDojo 18 任务、180 次试验平均成功率 30.0%，对比 OpenWAM-α 为 24.4%；Piper 单平台反而落后。约 39306 小时是表征数据池，仅机器人子集用于 WAM；224 GPU、一 epoch 的规模实验同时改变数据与更新数。
+- 条件 tokenizer 读取四个时刻的触觉，四个 16 类码本重构未来变化。策略只看过去三帧触觉，动作不能读取码查询，辅助梯度需通过共同表示起作用；创新码是有限容量代理，非精确因果分解。
+- 六项 UniVTAC 仿真任务平均成功率 87.5%，比 SimpleTouch 高 10.7 个百分点；四项 FR3 真机任务 70.5%，比 SimpleTouch 高 9 个百分点。真机每任务 50 次测试，完整策略去码损失后均值 47.5%，低于无触觉模型的 51.5%。
+- 仿真策略每任务用 50 条示范，tokenizer 用 90 条；不能说整套方法总数据预算与基线完全相同。统一执行时域后的 91.3% 是另一组评估，不能与主表基线拼接比较。
 
-**为什么值得关注：** 它把“什么表征”和“怎样压缩”拆开验证，适合研究操作相关信息如何进入生成模型。不要把各基准适配后的高分写成冻结模型零样本跨本体能力，或把视频质量改善直接等同闭环可靠。
+**为什么值得关注：** 把触觉接上模型不等于模型在使用触觉。这项工作同时检查闭环成功率、触觉关闭测试和表示探针，提供了可迁移的辅助监督设计。触觉关闭会改变输入分布，仍不能单独证明接触推理正确。
 
-**资源：** [论文](https://arxiv.org/abs/2611.24938v1) · [项目页](https://openphoenix-team.github.io/Phoenix-pages/) · [作者链接的 Phoenix-MWA](https://github.com/Anyverse-Dynamics/Phoenix-MWA)（本次连接失败，未验证可运行性） · [全文精读](paper-reading/news/2026-11-19/phoenix/phoenix.md)。模型与预训练数据的开放声明来自作者，未验证下载。
+**资源：** [项目页](https://tacinno.github.io) · [官方 GitHub](https://github.com/LisavilaLee/TacInno) · [Hugging Face，官方仓库提供的权重入口](https://huggingface.co/Lisavila/TacInno-VLA) · [全文精读](paper-reading/news/2026-11-22/tacinno/tacinno.md)。代码 README 含 tokenizer、码导出、训练与 UniVTAC 评测流程；本次未安装运行，未确认权重下载。
 
-#### 2. 【Humanoid · 动力学适应】ECHO：从交互历史推断物理条件，再修正冻结动作先验
+#### 2. 【人形 / 人体数据】Awaken-HI：原始人体动作和重定向动作训练同一个专家
 
-**来源：** [arXiv:2611.25778v1](https://arxiv.org/abs/2611.25778v1)（cs.RO；浙江大学、中国电信 TeleAI 等）  
+**来源：** [arXiv:2611.26420v1](https://arxiv.org/abs/2611.26420v1)（EngineAI）  
 **类型：** Paper  
-**发布时间：** 2026-11-19 17:11:24（北京时间，首次提交；PDF 内部日期为 20 日）  
-**评分：** 88.5/100（89、88）  
-**关键词：** Whole-Body Control · In-Context Adaptation · Residual Policy
+**首次提交：** 2026-11-20 01:03:03 北京时间，补充窗口  
+**评分：** 85.5/100（独立两评 86、85）  
+**关键词：** Humanoid · Egocentric Data · Whole-Body Control
 
-**一句话：** 先用混合退火采样训练广泛动作能力，再以多步动力学预测与跨动作物理邻域对齐学习上下文，用冻结编码器引导残差控制，无需部署时更新参数。
+**一句话：** 以约 50,000 小时同步全身人体示范同时监督原始运动、腕部位姿和重定向 T800 动作，再以约 150 小时真机遥操作后训练，降低只学重定向姿态带来的失真。
 
-![ECHO 动作先验、动力学上下文与残差适应](paper-reading/news/2026-11-19/echo/images/page_004_fig_figure_2_review.png)
+![Awaken-HI: Scaling Humanoid Intelligence with Whole-Body Human Experience 方法总览](paper-reading/news/2026-11-22/awaken-hi/images/page_006_fig_figure_4_review.png)
 
 **技术要点：**
 
-- MIAS 在失败回退、均匀与困难片段采样间平衡；CRA 使用已完成的状态转移，默认最多 350 步约七秒历史，输出 64 维动力学上下文。
-- 同一物理会话内跨参考动作保留长期块，换会话清历史。物理参数和特权状态仅训练监督，部署从本体交互推断；最终命令为冻结先验加上下文残差。
-- 重随机化条件下 ECHO-H 成功率 89.22%，RMA 学生 87.00%、特权教师 88.27%。去掉预测器后，摩擦线性读出 R² 从 0.9208 降到 −0.0132，即聚类可分不等于物理可辨识。
-- **边界：** 10 kg 四肢负载属于能力演示；定量真机为每腿 2 kg、四动作各十次，主要比较跟踪误差。会话内假设物理参数固定，突然变化与记忆过时未充分验证；仍限 G1 参考动作执行和遥操作。
+- Qwen3-VL 配合共享 DiT 动作专家；三个独立流匹配分支共同更新专家，辅以当前/未来深度和子任务监督。部署只保留机器人动作分支，输出 40 维目标并滚动交给低层控制器。
+- 同一八任务多任务策略，80 次真机测试中成功 75 次，均值 93.75%；π0.5 为 57.5%、GR00T N1.7 为 58.75%。工业四段链和家务三段链无中途复位，成功率分别 90%、80%，各十次。
+- 5k→50k 人体数据的三家务规模实验均值 56.7%→90%；独立训练配置下的辅助监督消融为 13.3%→53.3%。两组配置不同，不能拼成同一曲线。新物体按纸巾/药瓶分别完成 50%/30%，未见范围仅限机器人后训练。
 
-**为什么值得关注：** 与仅堆历史输入相比，这项工作区分环境辨识、物理属性读出和闭环控制，提供较清晰的消融。三次动作噪声评估不是三次独立训练，不能把窄误差条当作完整训练稳定性证明。
+**为什么值得关注：** 这里的人体监督保留了走动、姿态变化与手部操作的协调，而不只扩充视频量。值得复用的是对齐前后目标共享专家；现有实验仍限单个平台、小样本任务和给定后训练数据。
 
-**资源：** [论文](https://arxiv.org/abs/2611.25778v1) · [项目页](https://mwondering.github.io/echo-bfm/) · [项目页链接的代码](https://github.com/mwondering/echo-bfm)（未本地执行） · [全文精读](paper-reading/news/2026-11-19/echo/echo.md)。未独立验证权重可下载性。
-
-#### 3. 【世界模型 · 动作敏感性】AFFECT：匹配动作扰动带来的视觉响应
-
-**来源：** [arXiv:2611.25980v1](https://arxiv.org/abs/2611.25980v1)（cs.RO；KAIST / RLWRLD）  
-**类型：** Paper  
-**发布时间：** 2026-11-19 20:03:05（北京时间，首次提交）  
-**评分：** 87.5/100（89、86）  
-**关键词：** Action Effect · Perturbation Play · World Model Evaluation
-
-**一句话：** 给自由交互策略加入已知时间相关噪声，用中心化扰动与固定视频特征的乘积统计，监督生成未来是否以正确方向和强度响应动作变化，不要求同状态配对反事实。
-
-![AFFECT 扰动交互与动作影响匹配](paper-reading/news/2026-11-19/affect/images/page_004_fig_figure_2_review.png)
-
-**技术要点：**
-
-- 辅助目标是有限特征 MMD；按独立 episode 去对角估计，避免直接平方 batch 均值额外惩罚生成方差。使用新噪声可微两步生成，每八次训练更新追加一次，部署结构不变。
-- 两骨干、三平台的真实/想象策略成功率相关性均改善，DROID DreamDojo 从 0.468 到 0.790；相关性不等于单回合判定准确率或概率校准。
-- 固定五个策略检查点候选与成功估计器，UR5e 规划成功由 60.0% 到 68.3%，增加 **8.3 个百分点**。ALOHA-2 三子任务平均由 72.2% 到 80.6%，不是完整任务链成功率。
-- **负结果与假设：** ALOHA-2 的 DreamDojo FVD 从 183 到 188，略变差；有限特征可能漏掉物体变化，跨上下文误差可抵消。play 策略观测比世界模型丰富，理论目标兼容的条件独立假设仅近似成立。
-
-**为什么值得关注：** 它要求模型对动作变化负责，而非只生成可信画面。更可迁移的是已知干预采集和正确统计估计；这仍不构成完整因果动力学识别或任意动作分布保证。
-
-**资源：** [论文与 PDF](https://arxiv.org/abs/2611.25980v1) · [全文精读](paper-reading/news/2026-11-19/affect/affect.md)。未找到可确认的独立作者项目、公开代码或权重入口，不猜测地址。
+**资源：** [项目页](https://engineai-robotics.github.io/Awaken-HI) · [官方 GitHub](https://github.com/engineai-robotics/Awaken-HI) · [Awaken-Human 数据入口](https://huggingface.co/datasets/EngineAI-Embodied/Awaken-Human) · [全文精读](paper-reading/news/2026-11-22/awaken-hi/awaken-hi.md)。官方 README 将数据标为已发布，推理代码、权重、仿真平台仍列在 TODO；本次未验证 HF 数据规模与下载，不将展示仓库写成完整可运行策略。
 
 ### 📄 论文雷达
 
-所有时间为 2026-11-19 北京时间。WEVO 已完成全文精读；其他雷达以官方摘要核实，未冒充全文审查或独立复现。
+以下均为 20–21 日补充窗口首次提交；除 NoPeWorld 外为官方摘要核对，未标为完成全文精读。
 
-#### 【人形世界模型RL】WEVO：仿真初始化，视频环境后训练
+#### 【世界模型 / 物理一致性】NoPeWorld：在去噪前筛选不穿墙的动作
 
-**来源：** [arXiv:2611.25251v1](https://arxiv.org/abs/2611.25251v1) · 06:36:08  
-**关键词：** Whole-Body VLA · Video World Model · RL  
-**核心贡献：** LEGS 提供合成示范与 11 小时 play，真实成功/失败 rollout 对齐 DreamDojo；VLA、SONIC–MuJoCo 和视频模型闭环生成新策略经验，密集进度奖励用于更新动作侧。
+**来源：** [arXiv:2611.27963v1](https://arxiv.org/abs/2611.27963v1)  
+**首次提交：** 2026-11-21 02:44:57 北京时间  
+**关键词：** Interactive World Models · Collision · DiT  
+**值得关注程度：** 84/100（85、83）
 
-![WEVO 模拟、真实对齐与视频RL](paper-reading/news/2026-11-19/wevo/images/page_004_fig_fig_3_review.png)
+**核心贡献：** 冻结视频 DiT，以不足 2M 参数的头从中间状态评估 34 个候选运动，再选尽量保持原意的安全命令。六模型碰撞模式的平均违规率 74%→16%；WorldPlay2 的意图得分却下降，不能理解为无代价安全保证。
 
-**值得关注程度：** 86/100（86、86）。三任务每项二十次，平均 BC 23.3%→视频 RL 75.0%；Real RL 48.3% 使用固定二十条真实数据，并非持续在线探索。二十条为保留的十成功十失败，总尝试可更多；优化每任务八 H100 约十二小时，单训练 run。  
-**资源：** [论文](https://arxiv.org/abs/2611.25251v1) · [项目页](https://qianzhong-chen.github.io/wevo.github.io/) · [全文精读](paper-reading/news/2026-11-19/wevo/wevo.md)。未确认可运行官方代码或权重。
+![Non-penetrating World Models 方法总览](paper-reading/news/2026-11-22/nopeworld/images/page_003_fig_figure_2_review.png)
 
-#### 【潜在世界模型】Z-sight：直接生成VLM自己的未来视觉标记
+预测模式利用上一块 commit 缓存，碰撞模式仅在改动作后重跑第零步。LingBot 路线原耗时 53.7 秒，前者加 0.7 秒、后者加 9.9 秒；这不是实时机器人控制证明。各骨干分别训练头，开放动态测试首图含合成数据，VLM 判据有误差。 [项目页](https://nopeworld.github.io) · [GitHub](https://github.com/yuhangdai427/NoPeWorld) · [权重入口](https://huggingface.co/PeterDAI/NoPeWorld) · [数据入口](https://huggingface.co/datasets/PeterDAI/NoPeBench) · [全文精读](paper-reading/news/2026-11-22/nopeworld/nopeworld.md)；HF 本次连接超时。
 
-**来源：** [arXiv:2611.24940v1](https://arxiv.org/abs/2611.24940v1) · 02:59:38  
-**关键词：** Latent Foresight · VLA · MoT  
-**核心贡献：** 在 VLM 原生视觉标记空间联合去噪未来与连续动作，避免像素重建或外部目标编码器。摘要报告 SIMPLE 81.9%、G1 六任务 73.3%、110 ms/片段；时延硬件、预训练与对照协议尚待全文核查。  
-**值得关注程度：** 85.5/100（86、85） · [Paper](https://arxiv.org/abs/2611.24940v1)
+#### 【高效策略】GenPA：将图像生成骨干用于单次前向机器人动作
 
-#### 【多机器人】MAWAM：联合预测团队动作及各机器人未来视图
+**来源：** [arXiv:2611.27446v1](https://arxiv.org/abs/2611.27446v1)  
+**首次提交：** 2026-11-20 18:41:53 北京时间  
+**关键词：** VLA · Image Generators · Latency  
+**核心贡献：** 给图像生成骨干接约 19M 参数回归适配器，以当前深度辅助训练，直接输出动作，无推理去噪。摘要报告 LIBERO 99.1%、Plus 83.79%，编译 H100 推理 20.9ms；需核对编译、硬件与任务协议后比较部署收益。  
+**值得关注程度：** 81/100（82、80）
 
-**来源：** [arXiv:2611.25105v1](https://arxiv.org/abs/2611.25105v1) · 03:39:30  
-**关键词：** Multi-Agent · World-Action Model · Coordination  
-**核心贡献：** 单机器人骨干通过跨智能体注意力联合去噪各臂动作与未来视图，保留独立控制接口。摘要称三项真机任务均值 67.8%，同示范 MA-VLA 低 18.9 个百分点；四臂 relay 去注意力由 95% 降到 39%。  
-**值得关注程度：** 84.5/100（85、84） · [Paper](https://arxiv.org/abs/2611.25105v1)
+#### 【手术机器人 / 预训练】FlowScope：从临床立体视频学习三维运动
 
-#### 【评测审计】SimAudit：成功检查器也会产生假成功和静默失败
+**来源：** [arXiv:2611.26865v1](https://arxiv.org/abs/2611.26865v1)  
+**首次提交：** 2026-11-20 06:31:27 北京时间  
+**关键词：** Scene Flow · Surgical Robotics · ACT  
+**核心贡献：** 用 1149 台手术的 135 万片段预训练 ACT 主干预测度量场景流，部署丢弃预测头。真机各 50 次，取针成功 54%→90%，针重抓完整任务仅 2%→14%；不能用首次交接 4%→52% 代替完整任务。  
+**值得关注程度：** 81/100（82、80）
 
-**来源：** [arXiv:2611.25179v1](https://arxiv.org/abs/2611.25179v1) · 05:02:31  
-**关键词：** Benchmark Audit · Success Checker · Manipulation  
-**核心贡献：** 从指令与检查器代码提出不一致案例，在模拟中重建，再做多视角视觉验证。摘要报告三基准 49 项任务中的 61 个去重缺陷，其中 40 假成功、21 静默失败；不是全基准缺陷率，更不是全部模型分数失效。  
-**值得关注程度：** 83/100（84、82） · [Paper](https://arxiv.org/abs/2611.25179v1)
+#### 【人体数据】HumanCOIN：分层记录视觉、肌电和脑电意图
 
-#### 【反事实】Counterfactual World Models：事实结果加预测差分
+**来源：** [arXiv:2611.26434v1](https://arxiv.org/abs/2611.26434v1)  
+**首次提交：** 2026-11-20 01:09:25 北京时间  
+**关键词：** Egocentric Data · Intent · EMG/EEG  
+**核心贡献：** 12,500 小时覆盖 38 场景，分为 10k 小时 L1、2k 小时 L2、500 小时 L3。高层增加 EMG、EEG 与直接测量信号，低层含相机推断的凝视代理；不可将全部时长称为直接 EEG 或眼动记录。  
+**值得关注程度：** 80.5/100（82、79）
 
-**来源：** [arXiv:2611.24778v1](https://arxiv.org/abs/2611.24778v1) · 01:24:00  
-**关键词：** JEPA · Counterfactual · Hidden Disturbance  
-**核心贡献：** 在动作与扰动力分离、平滑短时动力学假设下，以已观测结果加模型的动作预测差分近似同扰动反事实。摘要给出二阶时间误差界和模拟验证，并明确不连续、坐标折叠与命令缩放扰动的失败边界；不能当无条件因果识别。  
-**值得关注程度：** 81.5/100（82、81） · [Paper](https://arxiv.org/abs/2611.24778v1)
+#### 【动力学评测】RoboDyna：把物理能力和家务任务分开诊断
 
-#### 【动作生成效率】UniVEP：高噪声恢复终点，低噪声细化速度
+**来源：** [arXiv:2611.26969v1](https://arxiv.org/abs/2611.26969v1)  
+**首次提交：** 2026-11-20 09:44:10 北京时间  
+**关键词：** Benchmark · Dynamics · Latency  
+**核心贡献：** 通过 20 个概念任务与 10 个家务任务、3500 条示范，结合配对同步/异步执行分析策略的动力学短板。摘要报告各模型成功率均低于 20%；时延改变部分单次结果，但均值变化较小，不宜把所有失败归因通信。  
+**值得关注程度：** 80.5/100（82、79）
 
-**来源：** [arXiv:2611.26103v1](https://arxiv.org/abs/2611.26103v1) · 21:36:23  
-**关键词：** Flow Matching · Endpoint/Velocity · Few-Step Policy  
-**核心贡献：** 联合训练速度和终点预测并施加一致性，随噪声降低切换目标，每步仍一次网络运行。摘要称 StarVLA 一次调用成功 61.36%，超过最强单目标十六次的 59.96%；架构和预算范围须保持原比较。  
-**值得关注程度：** 81/100（82、80） · [Paper](https://arxiv.org/abs/2611.26103v1)
+#### 【度量人体数据】RoboCap-10k：关注自我中心数据的几何标定
 
-#### 【紧凑WAM】LoopedWAM：共享深度，单检查点提供多档推理预算
+**来源：** [arXiv:2611.26916v1](https://arxiv.org/abs/2611.26916v1)  
+**首次提交：** 2026-11-20 08:04:54 北京时间  
+**关键词：** Data · Calibration · Robot Learning  
+**核心贡献：** 收集 11 国真实劳动中的 10k 小时、18 类活动与 2000 任务，以约 250g 头戴多传感器系统提供同步与标定。其价值在度量数据质量；摘要尚未给出相应机器人下游闭环收益，不能仅凭小时数认定策略提升。  
+**值得关注程度：** 79.5/100（80、79）
 
-**来源：** [arXiv:2611.25595v1](https://arxiv.org/abs/2611.25595v1) · 14:42:13  
-**关键词：** Weight Sharing · Elastic Inference · Distillation  
-**核心贡献：** 共享六块核心构成较深执行，区分一次视觉计算与反复动作计算，再蒸馏弹性预算。摘要报告 0.58B 策略、H100 上 27.6 ms 时 LIBERO 96.0%，以及 PiPER 四任务八十次 71.3%；参数口径不自动包含所有冻结模块。  
-**值得关注程度：** 81/100（82、80） · [Paper](https://arxiv.org/abs/2611.25595v1)
+#### 【人形控制】S-BFM：从稀疏时空目标调用全身行为
 
-#### 【触觉执行反馈】TipDex-VTLA：决定何时让触觉修正未执行动作
+**来源：** [arXiv:2611.27552v1](https://arxiv.org/abs/2611.27552v1)  
+**首次提交：** 2026-11-20 20:47:59 北京时间  
+**关键词：** Humanoid · Behavioral Foundation Model  
+**核心贡献：** 先以闭环教师提取稀疏目标条件的行为，再蒸馏与生成式微调，连接姿态、时间和空间落点。摘要报告仿真目标成功率 43.5%→74.6%、位置误差 1.67→0.26m；实机展示不等同同协议大规模定量验证。  
+**值得关注程度：** 79.5/100（80、79）
 
-**来源：** [arXiv:2611.25683v1](https://arxiv.org/abs/2611.25683v1) · 16:01:59  
-**关键词：** Tactile Forecast · Reliability · Dexterous Control  
-**核心贡献：** 根据视觉策略对光照扰动的动作敏感度估计可靠性，将预测/实测触觉偏差用于门控有限特征修正。摘要报告四真机任务正常光照 87.5%、未见困难光照 73.8%；代码数据为计划开放，不写成已下载可用。  
-**值得关注程度：** 80.5/100（82、79） · [Paper](https://arxiv.org/abs/2611.25683v1)
+#### 【潜空间规划】Skill-JEPA：让世界模型使用规划器能搜索的技能
 
-#### 【动态操作】PhysVAM：预测未来任务价值，而非重建未来画面
-
-**来源：** [arXiv:2611.26105v1](https://arxiv.org/abs/2611.26105v1) · 21:36:29  
-**关键词：** Future Value · Dynamic Manipulation · Gated Attention  
-**核心贡献：** 从成功和失败轨迹学习多时域未来价值潜变量，结合物体/机器人运动历史，经门控跨注意力辅助动作。摘要报告模拟、真机相对最强基线提升 27.0、27.5 个百分点；具体任务数与奖励监督边界尚待全文审查。  
-**值得关注程度：** 80.5/100（82、79） · [Paper](https://arxiv.org/abs/2611.26105v1)
+**来源：** [arXiv:2611.26825v1](https://arxiv.org/abs/2611.26825v1)  
+**首次提交：** 2026-11-20 05:21:13 北京时间  
+**关键词：** World Models · Skills · Planning  
+**核心贡献：** 用状态条件动作序列 VAE 形成带高斯先验的技能空间，让 JEPA 预测技能效果，规划搜索与训练表示对齐。摘要报告 80 步目标平均成功率 42%→62%；需区分技能表示、规划预算及模型本身各自贡献。  
+**值得关注程度：** 76/100（77、75）
 
 ### 🛠 工程与开源
 
-- **LocoMuJoCo 新论文介绍既有开源控制基准。** [arXiv:2611.26293v1](https://arxiv.org/abs/2611.26293v1) 首次提交北京时间 19 日 23:48:40，双评分 79.5（79、80）。[robfiras/loco-mujoco](https://github.com/robfiras/loco-mujoco) 将 CPU MuJoCo 与 GPU MJX/MjWarp 接到同一 API，覆盖九人形、三肌骨和四四足本体、动作重定向和模块化训练接口。仓库身份已核实；未安装运行，也不声称仓库或全部功能在当天首次发布。
-- **LoongForge-Embodied 统一异构模型训练栈。** [arXiv:2611.25460v1](https://arxiv.org/abs/2611.25460v1) 首次提交北京时间 19 日 11:45:44，双评分 78（77、79）。原生 PyTorch 抽象共享数据、执行、内存和通信优化，包含 FP8 通信；摘要报告各自基线上的训练吞吐 1.47–4.38 倍、评估 4.1–23.2 倍。不是同一模型的统一加速倍数，未全文核验和本地复现，未确认可运行公开仓库。
-- 已检查 MuJoCo、Genesis、Isaac Lab、LeRobot 官方 Release；所取最新发布分别为 11 日、18 日北京时间、10 月 20 日、11 月 6 日北京时间，均不作为 19 日新版本。Genesis 1.4.7 已列入 18 日日报，去重。
+#### Bagel-Robotics-1：新公开仓库中的数据选择、结构剪枝和恢复训练
+
+**类型：** Open Source；独立两评 74、72，均值 73/100。  
+**时间：** GitHub API 创建时间换算为北京时间 2026-11-22 05:45:41。README 同时声明 11 月 19 日参考实现、11 月 20 日榜单快照；仓库创建不等于模型在 22 日首次公开。
+
+[官方 GitHub](https://github.com/bageldotcom/Bagel-Robotics-1) 的 DEAP 方案组合示范窗口选择、可学习结构掩码和剪枝后恢复，保持动作专家冻结，通过动作损失训练视频专家。README 与方法文档报告视频专家从约 16.39B 压至 12.47B 参数，减少 23.95%；不能据此宣称整套策略显存或时延也下降 23.95%。策略预测 32 动作、执行 16，再以三相机和状态重新规划。
+
+工程价值是公开了窗口划分、物理权重切片、恢复状态与 RoboDojo 接口，而不只给一个演示视频。仓库自报 11 月 20 日 RoboDojo-Sim 综合部分得分 38.65、成功率 31.91%，本次未独立复核榜单或运行模型；Open 项成功率仅 3.33%。[推理文档](https://github.com/bageldotcom/Bagel-Robotics-1/blob/main/docs/EVALUATION.md) 的参考环境为 96GB RTX PRO 6000，资产约 45.7GB，不能当作轻量端侧模型。
+
+[权重入口](https://huggingface.co/bageldotcom/Bagel-Robotics-1) 由仓库提供，本次未验证下载；权重使用为受限研究许可，营利机构内部研究与商业用途需另行协议，不能笼统称无限制开源。上述论文的代码链接已与论文事件合并，不再重复计分。
 
 ### 💬 社区信号
 
-本次 GitHub 技术关键词与 Hacker News 扩展检索没有取得足以确认本期论文已形成集中独立技术讨论的证据；同名、教程和窗口外命中不计热度，也不以 star 数取代方法判断。值得后续观察的问题是，SimAudit 的检查器缺陷能否被基准维护者修复，以及 AFFECT 的动作响应改进能否在独立策略评估中复现；当前均不是已经发生的社区结论。
+本次 Hacker News 机器人关键词返回结果中，补充窗口出现 [Training Reasoning Models in Simulation to Natively Use Real Robots](https://mit-han-lab.github.io/pear-blog/) 讨论线索；它只用于后续追踪，尚未据此确认论文首次公开时间、独立复现或社区热度，因此未列为新增研究事件。其他命中多为政策、产品或无技术细节话题，不收录。GitHub 星数未作为技术质量的替代证据；本期没有确认可称为“集中讨论”的社区信号。
 
 ### 🔎 补充窗口筛选记录
 
-| 事件 | 实际首次提交（北京时间） | 本期处理 |
-| --- | --- | --- |
-| [ScaleVLA，arXiv:2611.21607v1](https://arxiv.org/abs/2611.21607v1) | 11-17 02:59:37 | 17 日已发布，未确认重要新版本，不重复 |
-| [DreamFAR，arXiv:2611.22001v1](https://arxiv.org/abs/2611.22001v1) | 11-17 07:31:41 | 同上 |
-| [Magflow，arXiv:2611.23050v1](https://arxiv.org/abs/2611.23050v1) | 11-18 00:46:26 | 18 日已发布及精读，不重复 |
-| [TCP4D，arXiv:2611.23143v1](https://arxiv.org/abs/2611.23143v1) | 11-18 01:59:42 | 同上 |
-| [RelayWAM，arXiv:2611.22994v1](https://arxiv.org/abs/2611.22994v1) | 11-18 00:10:09 | 同上 |
+**范围与流程：** 直接读取 arXiv 的 cs.RO / cs.AI / cs.LG / cs.CV recent 与月列表，交叉去重后核对 abs 原始提交历史。返回的 1496 条已核实记录中，补充窗口为 126 条、目标日为 0 条，其余 1370 条在窗口外。126 条逐条摘要预筛：98 PASS、28 BLOCK；PASS 按研究论文权重 4/3/2/1/0 分别两次评分取均值。未证实热度统一不加社区分，研究论文该项权重为零。Paper、Project、Code、Weights 合并为同一事件；选择两个必读和八个雷达，其他通过预筛者因篇幅与主题覆盖取舍，不代表全部低于阈值。
 
-其他补充窗口候选按相关性、既有刊物覆盖和本期相对价值筛选；未把后续公告或代码仓库创建日当作论文首次提交日。
+**公告与覆盖：** cs.RO recent 返回最近公告为 23 日 89 条、20 日 92 条、19 日 104 条、18 日 89 条、17 日 134 条；公告日与提交日分开。cs.RO 月列表返回 1308 条；AI/LG/CV 月列表各取前 2000 条，不宣称全月穷尽。22 日精确 submittedDate API 请求超时，没有获得可用结果；周末待公告的主窗口覆盖仍不完整。
+
+| 条目 | 实际时间，北京时间 | 处理与原因 |
+|---|---|---|
+| [Genesis v1.5.0](https://github.com/Genesis-Embodied-AI/Genesis/releases/tag/v1.5.0) | 2026-11-23 10:15:29 | 晚于目标日，排除，不能回填成 22 日发布。 |
+| [Genesis v1.4.7](https://github.com/Genesis-Embodied-AI/Genesis/releases/tag/v1.4.7) | 2026-11-18 01:18:16 | 早于 20–22 日窗口，不作为新更新。 |
+| [MuJoCo 4.0.1](https://github.com/google-deepmind/mujoco/releases/tag/4.0.1) | 2026-11-11 23:47:30 | 窗口外旧版本。 |
+| [Isaac Lab v3.0.0](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0) | 2026-10-20 10:05:51 | 窗口外，不把检索到旧 release 写成新发布。 |
+| [LeRobot v0.7.0](https://github.com/huggingface/lerobot/releases/tag/v0.7.0) | 2026-11-06 01:13:20 | 窗口外。 |
+| [arXiv:2611.26842v1](https://arxiv.org/abs/2611.26842v1) | 2026-11-20 05:53:41 | 纯 3D 开放词汇检测，未建立机器人决策落点。 |
+| [arXiv:2611.27817v1](https://arxiv.org/abs/2611.27817v1) | 2026-11-21 00:43:43 | 声呐惯性 SLAM，无学习或决策新方法。 |
+| [arXiv:2611.26419v1](https://arxiv.org/abs/2611.26419v1) | 2026-11-20 01:02:29 | 复合材料 FE 代理，虽名含 World Model，非本任务决策世界模型。 |
+| [arXiv:2611.27782v1](https://arxiv.org/abs/2611.27782v1) | 2026-11-21 00:10:16 | 通过相关性筛选，但量化验证仍列未来工作，证据不足，不进入精选。 |
+
+
+**其他一手源检查与失败：** 已请求 NVIDIA GEAR 及 publications、DeepMind、1X、Figure、RAI、TRI、Stanford REAL、BAIR、CMU、MIT、上海 AI 实验室、宇树、云深处及 CoRL/RSS/ICRA/IROS 页面，并检查四个仿真/开源 release 源与 GitHub 新仓库。返回 HTTP 200 只证明页面可取得，不证明每站动态条目均已穷尽。Physical Intelligence 返回 429；Skild、CoRL 虽返回 200，但传输超时，按不完整处理；HF NVIDIA/LeRobot 及 NoPeWorld 权重/数据 API 连接超时。未绕过登录或请求人工授权；这些失败不能被表述为当天没有新成果。
 
 ### 📊 今日技术趋势
 
-已核实工作正从“预测更像”走向“预测什么才有助执行”：Phoenix 改造结构表征，AFFECT 约束动作响应，WEVO 检验生成经验能否改善真实全身策略。ECHO 提醒另一条边界：历史只有在反映当前物理条件时才有用，而记忆过时与不可辨识属性需要单独诊断。高分模型与成功检查器都应审计，不能仅凭汇总成功率或视频观感决定部署价值。
+本期补充窗口的两条主线是：用人体原始运动或临床三维场景流增加可迁移监督，以及让触觉、世界模型中已存在的信息真正影响动作。TacInno 用受限辅助目标塑造触觉表示，NoPeWorld 则显式修改候选动作；两者都说明预测准确或表征可读出，还不足以保证执行正确。数据规模、总标注预算、闭环成功率与推理开销需分别核对。
 
-### 检索覆盖与精读状态
+### 📚 精读状态
 
-直接读取 arXiv 官方 [cs.RO recent](https://arxiv.org/list/cs.RO/recent)、[cs.AI recent](https://arxiv.org/list/cs.AI/recent)、[cs.LG recent](https://arxiv.org/list/cs.LG/recent)、[cs.CV recent](https://arxiv.org/list/cs.CV/recent)，覆盖至 20 日公告及 17–18 日补充窗口，并回溯当月列表；RO 月列表 1219 条，其他大分类月列表仅前 2000 条，不声称全月穷尽。标题关键词宽召回后逐条核实摘要、作者、首次提交：去重候选 1396，主窗口 113、补充窗口 210、窗口外 1073。窗口数量不是全文阅读量；已知条目沿用保存的官方首次提交证据，新条目直接取官方摘要。
+本期两篇必读与雷达最高分 NoPeWorld 共三篇均为**笔记已完成**：全文、相关附录、数学索引与抽取覆盖已核对；每篇一张方法总览图通过源页与 300dpi 裁剪审查，0 placeholder；Grounding、八项 Final Note Lint、内容与可读性审查、正式保存及 SHA 一致性检查通过。上述验证不等于模型复现或实机验证。
 
-主窗口 88 项 PASS 执行相同五维权重的独立两次编辑评分，25 项 BLOCK；PASS 不等于全部刊载，正文优先技术份量与证据清晰度。排除项主要是纯感知/重建、驾驶专用、纯硬件、非具身应用与伦理治理，未因标题含 world model 或 VLA 自动入选。论文、主页、代码与权重合为同一事件。
-
-已检查 GEAR、DeepMind、Skild、1X、Figure、RAI、TRI、Stanford、Berkeley、CMU、MIT、上海 AI 实验室、宇树、云深处及 CoRL/RSS/ICRA/IROS 官方入口，另做 GitHub 新建仓库和开源 Release 检索。入口可达不等于所有研究披露完整覆盖；PI 429、HF 超时及作者代码访问失败仍未解决，来源检查不完整不能表述为“当天没有其他资讯”。
-
-[本日精读索引](paper-reading/news/2026-11-19/README.md)：Phoenix、ECHO、AFFECT 及雷达最高分 WEVO 四篇笔记已完成；各一张方法图已视觉审查，无占位图，Grounding、八项 lint、质量/可读性审查和正式保存 SHA 校验均通过。其他雷达为摘要核实。
+详见 [精读索引](paper-reading/news/2026-11-22/README.md)。
 
 ---
 
@@ -198,6 +189,7 @@
 
 | 日期 | 日报 | 精读 |
 | --- | --- | --- |
+| 2026-11-22 | [日报](news/2026-11-22.md) | [3 篇](paper-reading/news/2026-11-22/README.md) |
 | 2026-11-19 | [日报](news/2026-11-19.md) | [4 篇](paper-reading/news/2026-11-19/README.md) |
 | 2026-11-18 | [日报](news/2026-11-18.md) | [3 篇](paper-reading/news/2026-11-18/README.md) |
 | 2026-11-17 | [日报](news/2026-11-17.md) | [4 篇](paper-reading/news/2026-11-17/README.md) |
