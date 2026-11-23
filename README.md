@@ -2,182 +2,195 @@
 
 > 具身智能与世界模型每日研究动态与论文精读。
 
-**最新一期：2026-11-18** ｜ [日报原文](news/2026-11-18.md) · [精读索引](paper-reading/news/2026-11-18/README.md) · [历史归档](#历史归档)
+**最新一期：2026-11-19** ｜ [日报原文](news/2026-11-19.md) · [精读索引](paper-reading/news/2026-11-19/README.md) · [历史归档](#历史归档)
 
 ---
 
-<!-- 本段由 codex-deployment/update_readme.py 从 news/2026-11-18.md 自动镜像，请勿手工编辑 -->
+<!-- 本段由 codex-deployment/update_readme.py 从 news/2026-11-19.md 自动镜像，请勿手工编辑 -->
 
-## 2026-11-18 Embodied AI & World Models Daily
+## 2026-11-19 Embodied AI & World Models Daily
 
 > 面向具身智能 / Robotics 研究员与工程师的研究与工程资讯。
-> 主窗口：北京时间 2026-11-18 00:00–23:59；补充窗口：11 月 16–17 日。所有论文日期按首次提交时间换算，不按公告日归属。
-> **来源检查不完整：** 本次取得的 arXiv recent/new 官方列表最新公告仍为 11 月 18 日；针对完整主窗口的官方 API 返回 95 条，其最新实际提交仅到北京时间 18 日 02:56:09。无法确认此后时段的索引覆盖，不将其解释为当天没有其他资讯。Physical Intelligence 返回 429，Hugging Face 机构模型列表与 TCP4D 权重入口超时。本期先发布已核实内容；下述研究结论均区分全文精读与摘要核实。
+> 主窗口：北京时间 2026-11-19 00:00–23:59；补充窗口：11 月 17–18 日。以首次提交或官方发布的实际时间归属，不以 arXiv 公告日代替。
+> **来源检查不完整：** 官方 recent 已覆盖至 20 日公告，本期取得 113 项实际属于 19 日的相关候选；Physical Intelligence 返回 429，Hugging Face 机构模型接口超时，Phoenix 作者代码入口连接中断。已核实论文内容可阅读，但不能据此保证所有机构、权重与社区动态穷尽。
 
 ### 🔥 今日必读
 
-#### 1. 【Sim-to-Real · 实时控制】Magflow：用可微电磁仿真训练4kHz磁悬浮控制器
+#### 1. 【World-Action Model · 表征学习】Phoenix：让世界动作模型保留场景结构
 
-**来源：** [arXiv:2611.23050v1](https://arxiv.org/abs/2611.23050v1)（cs.RO；Bielefeld University / Fraunhofer IOSB-INA）  
+**来源：** [arXiv:2611.24938v1](https://arxiv.org/abs/2611.24938v1)（cs.RO；中科院自动化所、Anyverse Dynamics 等）  
 **类型：** Paper  
-**发布时间：** 2026-11-18 00:46:26（北京时间，首次 arXiv 提交；论文已标注 RA-L 接受）  
-**评分：** 88.5/100（89、88 两次评分均值）  
-**关键词：** Differentiable Simulation · Magnetic Levitation · Sim-to-Real
+**发布时间：** 2026-11-19 02:59:04（北京时间，首次提交）  
+**评分：** 90/100（91、89 两次评分均值）  
+**关键词：** Scene Structure · Dual-Teacher Distillation · Causal Compression
 
-**一句话：** 将磁场、线圈受力、传感器和刚体运动构成可微闭环，离线训练 GRU 直接由霍尔读数生成电流；对应真实工业平台无需真实轨迹微调，实现新的磁体运动范围。
+**一句话：** 用几何与时序语义双教师训练场景编码器，再以 CS-VAE 将结构特征压为可生成潜变量，与外观潜变量和动作共同去噪，改善操作泛化。
 
-![Magflow 可微闭环与真实磁悬浮平台](paper-reading/news/2026-11-18/magflow/images/page_001_fig_fig_1_review_repair1.png)
+![Phoenix 双教师、因果压缩与联合动作预测](paper-reading/news/2026-11-19/phoenix/images/page_003_fig_figure_2_review.png)
 
 **技术要点：**
 
-- 定子离散为 130368 个导线段；固定姿态下六维力/力矩与 72 维电流呈线性关系，利用这一结构计算精确电流梯度，并降低反传成本。
-- 四层 GRU 读取 150 维霍尔观测，输出 24 组二维 Clarke 电流。500 步截断反传覆盖 125 ms；每种磁体/运动设置分别训练，单 A40 每个控制器约五天。
-- 单 CPU 核最坏推理 242 微秒，处于 250 微秒周期内。APM 实现离中心圆轨迹上的 360 度偏航，并展示普通条形磁体六维控制；翻滚时偶尔接触 tile，不能描述为始终无接触。
-- **代价明确：** 60 秒随机轨迹中 x/y/z RMS 为 0.34/0.30/0.14 mm，专有控制为 0.09/0.07/0.06 mm。扩展可控范围不等于精度全面领先；1.3 kg 是悬浮演示，未建立动态额定载荷。
+- VGGT-Ω 和 V-JEPA 2.1-L 向 DINOv3 图像主干蒸馏；部署只保留 EMA 主干。CS-VAE 保持空间 patch 网格，将九帧因果压成三帧，48 通道结构与 48 通道外观拼接。
+- 视频/动作专家采用非对称注意力，当前视觉不看未来，视觉不看动作，动作可看两者；十步 Euler 联合预测未来潜变量与 32 步动作。80 维统一控制接口仍需本体映射和专门后训练。
+- 无 WAM 预训练消融中，Phoenix 特征固定 PCA 压缩为 84.4%，换 CS-VAE 达 88.2%；完整预训练后 LIBERO-Plus 为 94.8%，RoboTwin C2R 为 72.4%。后者比表中最强对照高 0.5 个百分点，并非所有任务压倒性领先。
+- **边界：** 真实 RoboDojo 18 任务、180 次试验平均成功率 30.0%，对比 OpenWAM-α 为 24.4%；Piper 单平台反而落后。约 39306 小时是表征数据池，仅机器人子集用于 WAM；224 GPU、一 epoch 的规模实验同时改变数据与更新数。
 
-**为什么值得关注：** 它把高成本物理模型留在训练侧，展示工业实时约束下从模拟学习电流控制的路径。值得迁移的是物理结构、动作表示与安全损失的配合；当前证据仍限单 tile、单 mover，换磁体需要重新训练。
+**为什么值得关注：** 它把“什么表征”和“怎样压缩”拆开验证，适合研究操作相关信息如何进入生成模型。不要把各基准适配后的高分写成冻结模型零样本跨本体能力，或把视频质量改善直接等同闭环可靠。
 
-**资源：** [论文与 PDF](https://arxiv.org/abs/2611.23050v1) · [项目页](https://sites.google.com/view/magflow) · [全文精读](paper-reading/news/2026-11-18/magflow/magflow.md)。论文声称提供源码和视频，本次未核实到可确认对应的公开代码仓库与权重，不以同名仓库替代。
+**资源：** [论文](https://arxiv.org/abs/2611.24938v1) · [项目页](https://openphoenix-team.github.io/Phoenix-pages/) · [作者链接的 Phoenix-MWA](https://github.com/Anyverse-Dynamics/Phoenix-MWA)（本次连接失败，未验证可运行性） · [全文精读](paper-reading/news/2026-11-19/phoenix/phoenix.md)。模型与预训练数据的开放声明来自作者，未验证下载。
 
-#### 2. 【Manipulation · 跨本体数据】TCP4D：用工具中心点连接视频跟踪、动作生成和数据增强
+#### 2. 【Humanoid · 动力学适应】ECHO：从交互历史推断物理条件，再修正冻结动作先验
 
-**来源：** [arXiv:2611.23143v1](https://arxiv.org/abs/2611.23143v1)（cs.RO）  
+**来源：** [arXiv:2611.25778v1](https://arxiv.org/abs/2611.25778v1)（cs.RO；浙江大学、中国电信 TeleAI 等）  
 **类型：** Paper  
-**发布时间：** 2026-11-18 01:59:42（北京时间，首次提交）  
+**发布时间：** 2026-11-19 17:11:24（北京时间，首次提交；PDF 内部日期为 20 日）  
+**评分：** 88.5/100（89、88）  
+**关键词：** Whole-Body Control · In-Context Adaptation · Residual Policy
+
+**一句话：** 先用混合退火采样训练广泛动作能力，再以多步动力学预测与跨动作物理邻域对齐学习上下文，用冻结编码器引导残差控制，无需部署时更新参数。
+
+![ECHO 动作先验、动力学上下文与残差适应](paper-reading/news/2026-11-19/echo/images/page_004_fig_figure_2_review.png)
+
+**技术要点：**
+
+- MIAS 在失败回退、均匀与困难片段采样间平衡；CRA 使用已完成的状态转移，默认最多 350 步约七秒历史，输出 64 维动力学上下文。
+- 同一物理会话内跨参考动作保留长期块，换会话清历史。物理参数和特权状态仅训练监督，部署从本体交互推断；最终命令为冻结先验加上下文残差。
+- 重随机化条件下 ECHO-H 成功率 89.22%，RMA 学生 87.00%、特权教师 88.27%。去掉预测器后，摩擦线性读出 R² 从 0.9208 降到 −0.0132，即聚类可分不等于物理可辨识。
+- **边界：** 10 kg 四肢负载属于能力演示；定量真机为每腿 2 kg、四动作各十次，主要比较跟踪误差。会话内假设物理参数固定，突然变化与记忆过时未充分验证；仍限 G1 参考动作执行和遥操作。
+
+**为什么值得关注：** 与仅堆历史输入相比，这项工作区分环境辨识、物理属性读出和闭环控制，提供较清晰的消融。三次动作噪声评估不是三次独立训练，不能把窄误差条当作完整训练稳定性证明。
+
+**资源：** [论文](https://arxiv.org/abs/2611.25778v1) · [项目页](https://mwondering.github.io/echo-bfm/) · [项目页链接的代码](https://github.com/mwondering/echo-bfm)（未本地执行） · [全文精读](paper-reading/news/2026-11-19/echo/echo.md)。未独立验证权重可下载性。
+
+#### 3. 【世界模型 · 动作敏感性】AFFECT：匹配动作扰动带来的视觉响应
+
+**来源：** [arXiv:2611.25980v1](https://arxiv.org/abs/2611.25980v1)（cs.RO；KAIST / RLWRLD）  
+**类型：** Paper  
+**发布时间：** 2026-11-19 20:03:05（北京时间，首次提交）  
 **评分：** 87.5/100（89、86）  
-**关键词：** TCP Tracking · 4D Representation · Flow Matching · Cross-Embodiment
+**关键词：** Action Effect · Perturbation Play · World Model Evaluation
 
-**一句话：** 在共享四维场景表征中恢复末端 SE(3) 轨迹与夹爪状态，再以历史 TCP 局部特征生成未来动作，并通过目标 URDF 与 IK 合成其他本体的演示。
+**一句话：** 给自由交互策略加入已知时间相关噪声，用中心化扰动与固定视频特征的乘积统计，监督生成未来是否以正确方向和强度响应动作变化，不要求同状态配对反事实。
 
-![TCP4D 跟踪、动作生成与重定向流程](paper-reading/news/2026-11-18/tcp4d/images/page_004_fig_figure_2_review.png)
-
-**技术要点：**
-
-- 跟踪需要首帧二维 TCP 查询，骨干联合几何与 TCP 监督；生成器使用四帧历史局部特征、状态、语言和腕部视图，输出未来 32 步双臂动作。
-- DROID 原始米制 MPE 为 11.85 mm，允许真值 Sim(3) 对齐后的 ATE 为 7.60 mm；后者不能当作未经校准的绝对部署精度。
-- 跨本体增强 397/400=99.25% 指生成管线通过率。ARX 下游策略由增强数据单独训练的 30.5% 到联合数据的 72.0%，增加 **41.5 个百分点**；仅单训练种子，同 epoch 的更大数据集也增加更新预算。
-- RoboTwin 48 项任务干净测试 69.19%，随机测试仅 10.94%，另有两项完全遮挡任务未纳入。真实两任务各 30 次试验，成功率 83.33% 与 73.33%，平均 78.33%；这些结果不等于广泛 OOD 已解决。
-
-**为什么值得关注：** TCP 使视频标注、策略动作和跨本体增强拥有可检查的共同接口。真正采用时需逐项核对查询、外参、目标 IK 和图像修补；轨迹可恢复、数据可生成、闭环任务成功是三种不同验证。
-
-**资源：** [论文](https://arxiv.org/abs/2611.23143v1) · [项目页](https://livioni.github.io/TCP4D/) · [Livioni/TCP4D](https://github.com/Livioni/TCP4D) · [Hugging Face 模型集合](https://huggingface.co/collections/HarrisonPENG/tcp-4d-models)（项目页给出，直连超时，未验证可下载性） · [全文精读](paper-reading/news/2026-11-18/tcp4d/tcp4d.md)。仓库身份已核实，未本地执行。
-
-#### 3. 【仿真基础设施】Genesis 1.4.7：修复非刚体耦合，并补齐确定性模式
-
-**来源：** [官方 v1.4.7 Release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.7)  
-**类型：** Engineering  
-**发布时间：** 2026-11-18 01:18:16（北京时间，Release 的 published_at）  
-**评分：** 80.5/100（80、81）  
-**关键词：** FEM · SPH · SAP Coupler · Determinism
-
-**一句话：** 本次重点是非刚体求解和耦合的正确性、性能与可复现性，适合依赖软体、流体和接触训练的团队检查升级影响。
+![AFFECT 扰动交互与动作影响匹配](paper-reading/news/2026-11-19/affect/images/page_004_fig_figure_2_review.png)
 
 **技术要点：**
 
-- 官方称 `gs.init(use_deterministic_algorithms=True)` 下所有求解器均支持确定性，代价约 15% 速度下降；这不是本地实测。
-- 修复刚/软耦合接触力矩、FEM Newton 阈值与刚性/重场景提前终止、SPH 渗漏和黏性动量等问题，并使 SAP 接触刚度不依赖网格分辨率。
-- 支持任意长度运动链与不含第二关节的关节等式；官方报告部分批量 SPH 场景最高约 25% 加速，并减少若干可微 FEM/MPM 场景内存。
+- 辅助目标是有限特征 MMD；按独立 episode 去对角估计，避免直接平方 batch 均值额外惩罚生成方差。使用新噪声可微两步生成，每八次训练更新追加一次，部署结构不变。
+- 两骨干、三平台的真实/想象策略成功率相关性均改善，DROID DreamDojo 从 0.468 到 0.790；相关性不等于单回合判定准确率或概率校准。
+- 固定五个策略检查点候选与成功估计器，UR5e 规划成功由 60.0% 到 68.3%，增加 **8.3 个百分点**。ALOHA-2 三子任务平均由 72.2% 到 80.6%，不是完整任务链成功率。
+- **负结果与假设：** ALOHA-2 的 DreamDojo FVD 从 183 到 188，略变差；有限特征可能漏掉物体变化，跨上下文误差可抵消。play 策略观测比世界模型丰富，理论目标兼容的条件独立假设仅近似成立。
 
-**为什么值得关注：** 升级可能改变此前有偏的接触行为及训练轨迹，值得固定旧版配置后回归核心任务；上述变更未在本机安装或跑性能比较。此工程事件不纳入论文精读。
+**为什么值得关注：** 它要求模型对动作变化负责，而非只生成可信画面。更可迁移的是已知干预采集和正确统计估计；这仍不构成完整因果动力学识别或任意动作分布保证。
+
+**资源：** [论文与 PDF](https://arxiv.org/abs/2611.25980v1) · [全文精读](paper-reading/news/2026-11-19/affect/affect.md)。未找到可确认的独立作者项目、公开代码或权重入口，不猜测地址。
 
 ### 📄 论文雷达
 
-除 RelayWAM 已读全文外，下列条目以核实后的官方摘要为证据，不冒充全文审查。所有时间均为 2026-11-18 北京时间。
+所有时间为 2026-11-19 北京时间。WEVO 已完成全文精读；其他雷达以官方摘要核实，未冒充全文审查或独立复现。
 
-#### 【World-Action Model】RelayWAM：让未来可预测表征真正进入动作
+#### 【人形世界模型RL】WEVO：仿真初始化，视频环境后训练
 
-**来源：** [arXiv:2611.22994v1](https://arxiv.org/abs/2611.22994v1) · 00:10:09  
-**关键词：** Predictive Representation · Action Interface · Future-Free Inference  
-**核心贡献：** 用线性探测和受控擦除区分“未来可解码”与“动作实际利用”，再沿第 14–29 层递归累计动作条件化过渡标记，将其作为 K/V 注入动作注意力。推理不生成未来帧，每步去噪重置过渡状态。
+**来源：** [arXiv:2611.25251v1](https://arxiv.org/abs/2611.25251v1) · 06:36:08  
+**关键词：** Whole-Body VLA · Video World Model · RL  
+**核心贡献：** LEGS 提供合成示范与 11 小时 play，真实成功/失败 rollout 对齐 DreamDojo；VLA、SONIC–MuJoCo 和视频模型闭环生成新策略经验，密集进度奖励用于更新动作侧。
 
-![RelayWAM 深度递归过渡接口](paper-reading/news/2026-11-18/relaywam/images/page_006_fig_figure_4_review.png)
+![WEVO 模拟、真实对齐与视频RL](paper-reading/news/2026-11-19/wevo/images/page_004_fig_fig_3_review.png)
 
-**值得关注程度：** 85.5/100（86、85）。LIBERO-Plus 全回合加权 72.03%，FastWAM 51.50%；PRO 五轴平均 44.7%，但 Position 仅 1.4%。无未来监督的接口变体也明显提升，不能把全部收益归因预测信息；新增参数小于 0.6% 不等于延迟仅增 0.6%。真机为室内人工树、每条件 20 次。  
-**资源：** [论文](https://arxiv.org/abs/2611.22994v1) · [全文精读](paper-reading/news/2026-11-18/relaywam/relaywam.md)。未确认官方代码和权重。
+**值得关注程度：** 86/100（86、86）。三任务每项二十次，平均 BC 23.3%→视频 RL 75.0%；Real RL 48.3% 使用固定二十条真实数据，并非持续在线探索。二十条为保留的十成功十失败，总尝试可更多；优化每任务八 H100 约十二小时，单训练 run。  
+**资源：** [论文](https://arxiv.org/abs/2611.25251v1) · [项目页](https://qianzhong-chen.github.io/wevo.github.io/) · [全文精读](paper-reading/news/2026-11-19/wevo/wevo.md)。未确认可运行官方代码或权重。
 
-#### 【可变形仿真】RFW-S：把资产生成和独立物理验证分开
+#### 【潜在世界模型】Z-sight：直接生成VLM自己的未来视觉标记
 
-**来源：** [arXiv:2611.23056v1](https://arxiv.org/abs/2611.23056v1) · 00:49:52  
-**关键词：** Deformable Assets · Simulation Verification · Sim-to-Real  
-**核心贡献：** 摘要报告 83365 个日常可变形资产、485 类别与五类材料家族，利用自动物理参数校准，并在不同于校准的交互中独立验证。价值在于避免生成与验收共用同一任务；公开资产可用性及完整验证协议尚未全文核查。  
-**值得关注程度：** 81/100（82、80） · [Paper](https://arxiv.org/abs/2611.23056v1)
+**来源：** [arXiv:2611.24940v1](https://arxiv.org/abs/2611.24940v1) · 02:59:38  
+**关键词：** Latent Foresight · VLA · MoT  
+**核心贡献：** 在 VLM 原生视觉标记空间联合去噪未来与连续动作，避免像素重建或外部目标编码器。摘要报告 SIMPLE 81.9%、G1 六任务 73.3%、110 ms/片段；时延硬件、预训练与对照协议尚待全文核查。  
+**值得关注程度：** 85.5/100（86、85） · [Paper](https://arxiv.org/abs/2611.24940v1)
 
-#### 【世界模型审计】ANYmal RWM：一步预测更好，策略未必能走
+#### 【多机器人】MAWAM：联合预测团队动作及各机器人未来视图
 
-**来源：** [arXiv:2611.23118v1](https://arxiv.org/abs/2611.23118v1) · 01:36:40  
-**关键词：** Learned Simulator · Calibration · Closed-Loop Evaluation  
-**核心贡献：** 摘要报告系统审计 learned simulator 的长时稳定性与控制用途：剪枝保留的一步精度与两秒稳定性可能脱钩，单步预测更好的微调模型也会训练出失败步态。涉及多个模型与变体，但当前任务域仍受限，不能外推所有世界模型无效。  
-**值得关注程度：** 81/100（82、80） · [Paper](https://arxiv.org/abs/2611.23118v1)
+**来源：** [arXiv:2611.25105v1](https://arxiv.org/abs/2611.25105v1) · 03:39:30  
+**关键词：** Multi-Agent · World-Action Model · Coordination  
+**核心贡献：** 单机器人骨干通过跨智能体注意力联合去噪各臂动作与未来视图，保留独立控制接口。摘要称三项真机任务均值 67.8%，同示范 MA-VLA 低 18.9 个百分点；四臂 relay 去注意力由 95% 降到 39%。  
+**值得关注程度：** 84.5/100（85、84） · [Paper](https://arxiv.org/abs/2611.25105v1)
 
-#### 【多机器人】用障碍函数引导扩散，组合异构团队能力
+#### 【评测审计】SimAudit：成功检查器也会产生假成功和静默失败
 
-**来源：** [arXiv:2611.23149v1](https://arxiv.org/abs/2611.23149v1) · 02:03:24  
-**关键词：** Heterogeneous Teams · Barrier Functions · Diffusion Planning  
-**核心贡献：** 复用个体扩散轨迹先验，通过障碍约束引导组合异构团队的联合轨迹；摘要包含理论可行性条件、数值任务及真实多机器人验证。适用性依赖约束与采样假设，不能当作任意任务的无条件可行保证。  
-**值得关注程度：** 77.5/100（79、76） · [Paper](https://arxiv.org/abs/2611.23149v1)
+**来源：** [arXiv:2611.25179v1](https://arxiv.org/abs/2611.25179v1) · 05:02:31  
+**关键词：** Benchmark Audit · Success Checker · Manipulation  
+**核心贡献：** 从指令与检查器代码提出不一致案例，在模拟中重建，再做多视角视觉验证。摘要报告三基准 49 项任务中的 61 个去重缺陷，其中 40 假成功、21 静默失败；不是全基准缺陷率，更不是全部模型分数失效。  
+**值得关注程度：** 83/100（84、82） · [Paper](https://arxiv.org/abs/2611.25179v1)
 
-#### 【家庭机器人基准】PAIR：智能家居API没有替机器人完成抓取
+#### 【反事实】Counterfactual World Models：事实结果加预测差分
 
-**来源：** [arXiv:2611.23070v1](https://arxiv.org/abs/2611.23070v1) · 00:58:30  
-**关键词：** Smart Home · Manipulation · API-Physical Interaction  
-**核心贡献：** 将 Matter 设备 API 与面板交互接入共享状态，任务仍要求物理操作；摘要称两种微调 VLA 在 120 次运行中均未完整成功，主要失败来自基础导航与操作。具身执行与上层计划应分别诊断，oracle 条件下计划进度也不能当完整成功率。  
-**值得关注程度：** 77.5/100（79、76） · [Paper](https://arxiv.org/abs/2611.23070v1)
+**来源：** [arXiv:2611.24778v1](https://arxiv.org/abs/2611.24778v1) · 01:24:00  
+**关键词：** JEPA · Counterfactual · Hidden Disturbance  
+**核心贡献：** 在动作与扰动力分离、平滑短时动力学假设下，以已观测结果加模型的动作预测差分近似同扰动反事实。摘要给出二阶时间误差界和模拟验证，并明确不连续、坐标折叠与命令缩放扰动的失败边界；不能当无条件因果识别。  
+**值得关注程度：** 81.5/100（82、81） · [Paper](https://arxiv.org/abs/2611.24778v1)
 
-#### 【腿式控制】CADENCE：学习非周期落足，保留模型控制内层
+#### 【动作生成效率】UniVEP：高噪声恢复终点，低噪声细化速度
 
-**来源：** [arXiv:2611.23102v1](https://arxiv.org/abs/2611.23102v1) · 01:25:29  
-**关键词：** Acyclic Gaits · RL · Convex MPC  
-**核心贡献：** RL 在离散落足/保持选项和摆动时间上决策，内层继续使用凸 MPC，允许非周期步态适应碎片地形。摘要报告仿真多种子对照和控制后端迁移，后者还需重拟合接口；未核实到真机结果，不写成零适配实机迁移。  
-**值得关注程度：** 76.5/100（77、76） · [Paper](https://arxiv.org/abs/2611.23102v1)
+**来源：** [arXiv:2611.26103v1](https://arxiv.org/abs/2611.26103v1) · 21:36:23  
+**关键词：** Flow Matching · Endpoint/Velocity · Few-Step Policy  
+**核心贡献：** 联合训练速度和终点预测并施加一致性，随噪声降低切换目标，每步仍一次网络运行。摘要称 StarVLA 一次调用成功 61.36%，超过最强单目标十六次的 59.96%；架构和预算范围须保持原比较。  
+**值得关注程度：** 81/100（82、80） · [Paper](https://arxiv.org/abs/2611.26103v1)
 
-#### 【高效世界模型】SpikWM：面向视觉规划的脉冲JEPA
+#### 【紧凑WAM】LoopedWAM：共享深度，单检查点提供多档推理预算
 
-**来源：** [arXiv:2611.22981v1](https://arxiv.org/abs/2611.22981v1) · 00:00:02  
-**关键词：** Spiking Neural Network · JEPA · Visual Planning  
-**核心贡献：** 用区域池化、双脉冲动作编码及因果膜状态组织潜在动力学，在 PushT、TwoRoom、Reacher 与 Cube 上验证规划。摘要的约 75.6% 能量节省来自算术能耗估计，不能写成部署硬件测得功耗下降。  
-**值得关注程度：** 73.5/100（75、72） · [Paper](https://arxiv.org/abs/2611.22981v1)
+**来源：** [arXiv:2611.25595v1](https://arxiv.org/abs/2611.25595v1) · 14:42:13  
+**关键词：** Weight Sharing · Elastic Inference · Distillation  
+**核心贡献：** 共享六块核心构成较深执行，区分一次视觉计算与反复动作计算，再蒸馏弹性预算。摘要报告 0.58B 策略、H100 上 27.6 ms 时 LIBERO 96.0%，以及 PiPER 四任务八十次 71.3%；参数口径不自动包含所有冻结模块。  
+**值得关注程度：** 81/100（82、80） · [Paper](https://arxiv.org/abs/2611.25595v1)
 
-#### 【意图推断】WoRD：用扩散模型在线更新目标后验
+#### 【触觉执行反馈】TipDex-VTLA：决定何时让触觉修正未执行动作
 
-**来源：** [arXiv:2611.23192v1](https://arxiv.org/abs/2611.23192v1) · 02:35:53  
-**关键词：** Goal Recognition · Diffusion · Posterior Inference  
-**核心贡献：** 为候选目标建立扩散轨迹分布，以温启动采样和梯度似然近似在线更新后验，面向早期轨迹含糊的目标识别。包含机器人等场景的通用推断用途，故未按纯自动驾驶工作排除；具体校准与运行成本仍待全文检查。  
-**值得关注程度：** 70/100（71、69） · [Paper](https://arxiv.org/abs/2611.23192v1)
+**来源：** [arXiv:2611.25683v1](https://arxiv.org/abs/2611.25683v1) · 16:01:59  
+**关键词：** Tactile Forecast · Reliability · Dexterous Control  
+**核心贡献：** 根据视觉策略对光照扰动的动作敏感度估计可靠性，将预测/实测触觉偏差用于门控有限特征修正。摘要报告四真机任务正常光照 87.5%、未见困难光照 73.8%；代码数据为计划开放，不写成已下载可用。  
+**值得关注程度：** 80.5/100（82、79） · [Paper](https://arxiv.org/abs/2611.25683v1)
+
+#### 【动态操作】PhysVAM：预测未来任务价值，而非重建未来画面
+
+**来源：** [arXiv:2611.26105v1](https://arxiv.org/abs/2611.26105v1) · 21:36:29  
+**关键词：** Future Value · Dynamic Manipulation · Gated Attention  
+**核心贡献：** 从成功和失败轨迹学习多时域未来价值潜变量，结合物体/机器人运动历史，经门控跨注意力辅助动作。摘要报告模拟、真机相对最强基线提升 27.0、27.5 个百分点；具体任务数与奖励监督边界尚待全文审查。  
+**值得关注程度：** 80.5/100（82、79） · [Paper](https://arxiv.org/abs/2611.26105v1)
 
 ### 🛠 工程与开源
 
-本期工程重点为上方的 [Genesis 1.4.7](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.7)，避免重复计数。TCP4D 的[官方仓库](https://github.com/Livioni/TCP4D)已由作者项目页与仓库元数据交叉确认；权重集合由项目页链接，但直连超时，未验证下载、许可与运行结果。Magflow 同名仓库搜索有大量无关项目，未将其当官方代码。
+- **LocoMuJoCo 新论文介绍既有开源控制基准。** [arXiv:2611.26293v1](https://arxiv.org/abs/2611.26293v1) 首次提交北京时间 19 日 23:48:40，双评分 79.5（79、80）。[robfiras/loco-mujoco](https://github.com/robfiras/loco-mujoco) 将 CPU MuJoCo 与 GPU MJX/MjWarp 接到同一 API，覆盖九人形、三肌骨和四四足本体、动作重定向和模块化训练接口。仓库身份已核实；未安装运行，也不声称仓库或全部功能在当天首次发布。
+- **LoongForge-Embodied 统一异构模型训练栈。** [arXiv:2611.25460v1](https://arxiv.org/abs/2611.25460v1) 首次提交北京时间 19 日 11:45:44，双评分 78（77、79）。原生 PyTorch 抽象共享数据、执行、内存和通信优化，包含 FP8 通信；摘要报告各自基线上的训练吞吐 1.47–4.38 倍、评估 4.1–23.2 倍。不是同一模型的统一加速倍数，未全文核验和本地复现，未确认可运行公开仓库。
+- 已检查 MuJoCo、Genesis、Isaac Lab、LeRobot 官方 Release；所取最新发布分别为 11 日、18 日北京时间、10 月 20 日、11 月 6 日北京时间，均不作为 19 日新版本。Genesis 1.4.7 已列入 18 日日报，去重。
 
 ### 💬 社区信号
 
-本次 GitHub 新建仓库检索与 Hacker News 广义/论文名扩展检索，未取得足以确认上述事件已形成集中技术讨论的证据；名称检索有历史或无关命中，不用于抬高热度分。没有据此推断全社区无人讨论。后续值得观察的是 RWM 审计能否形成独立复现，以及 Genesis 接触修复是否改变既有策略行为；这两点目前只是跟踪问题。
+本次 GitHub 技术关键词与 Hacker News 扩展检索没有取得足以确认本期论文已形成集中独立技术讨论的证据；同名、教程和窗口外命中不计热度，也不以 star 数取代方法判断。值得后续观察的问题是，SimAudit 的检查器缺陷能否被基准维护者修复，以及 AFFECT 的动作响应改进能否在独立策略评估中复现；当前均不是已经发生的社区结论。
 
 ### 🔎 补充窗口筛选记录
 
-以下首次提交均在补充窗口内，已在 17 日刊发布，故本期不重复当作新事件：
-
-| 论文 | 实际首次提交（北京时间） | 排除原因 |
+| 事件 | 实际首次提交（北京时间） | 本期处理 |
 | --- | --- | --- |
-| [ScaleVLA，arXiv:2611.21607v1](https://arxiv.org/abs/2611.21607v1) | 11-17 02:59:37 | 已发布并精读，无已核实的重要新版本 |
-| [ALOHA Lightning，arXiv:2611.21919v1](https://arxiv.org/abs/2611.21919v1) | 11-17 05:31:18 | 同上 |
+| [ScaleVLA，arXiv:2611.21607v1](https://arxiv.org/abs/2611.21607v1) | 11-17 02:59:37 | 17 日已发布，未确认重要新版本，不重复 |
 | [DreamFAR，arXiv:2611.22001v1](https://arxiv.org/abs/2611.22001v1) | 11-17 07:31:41 | 同上 |
-| [InteractVLA，arXiv:2611.22584v1](https://arxiv.org/abs/2611.22584v1) | 11-17 19:07:45 | 同上 |
+| [Magflow，arXiv:2611.23050v1](https://arxiv.org/abs/2611.23050v1) | 11-18 00:46:26 | 18 日已发布及精读，不重复 |
+| [TCP4D，arXiv:2611.23143v1](https://arxiv.org/abs/2611.23143v1) | 11-18 01:59:42 | 同上 |
+| [RelayWAM，arXiv:2611.22994v1](https://arxiv.org/abs/2611.22994v1) | 11-18 00:10:09 | 同上 |
 
-主窗口另有 [DDPC，arXiv:2611.23215v1](https://arxiv.org/abs/2611.23215v1)（02:56:09，58分）、[触觉DLO，arXiv:2611.22990v1](https://arxiv.org/abs/2611.22990v1)（00:07:04，60.5分）与 [SMT/STL，arXiv:2611.23021v1](https://arxiv.org/abs/2611.23021v1)（00:27:56，60分），相关但未达 T1 的 62 分门槛。[Pressure Drop，arXiv:2611.23120v1](https://arxiv.org/abs/2611.23120v1)（01:38:28）以重力方向估计为主，未显示本任务要求的学习或决策创新；[驾驶状态，arXiv:2611.23211v1](https://arxiv.org/abs/2611.23211v1)（02:50:22）、[驾驶轨迹预测，arXiv:2611.23198v1](https://arxiv.org/abs/2611.23198v1)（02:38:28）和 [驾驶轨迹选择，arXiv:2611.22998v1](https://arxiv.org/abs/2611.22998v1)（00:12:55）未确认通用机器人方法贡献，预筛排除。
+其他补充窗口候选按相关性、既有刊物覆盖和本期相对价值筛选；未把后续公告或代码仓库创建日当作论文首次提交日。
 
 ### 📊 今日技术趋势
 
-今天已核实工作共同提示，表示、接口和闭环执行应分别验证：未来可解码不等于策略利用，末端轨迹可生成不等于接触任务成功，单步仿真准确也未必产生稳定策略。Magflow 则展示相反方向的机会：把昂贵物理和约束放进训练，在极短部署周期中获得新的可控范围，但必须同时保留精度和功率代价。
+已核实工作正从“预测更像”走向“预测什么才有助执行”：Phoenix 改造结构表征，AFFECT 约束动作响应，WEVO 检验生成经验能否改善真实全身策略。ECHO 提醒另一条边界：历史只有在反映当前物理条件时才有用，而记忆过时与不可辨识属性需要单独诊断。高分模型与成功检查器都应审计，不能仅凭汇总成功率或视频观感决定部署价值。
 
 ### 检索覆盖与精读状态
 
-本次直接读取 [cs.RO](https://arxiv.org/list/cs.RO/recent)、[cs.AI](https://arxiv.org/list/cs.AI/recent)、[cs.LG](https://arxiv.org/list/cs.LG/recent)、[cs.CV](https://arxiv.org/list/cs.CV/recent) 官方 recent，以及当月列表作回溯；RO 月列表 1023 条，其他大分类月列表只取前 2000 条，不声称整月穷尽。官方 API 完整主窗口查询取得 95 条，但其最新实际投稿仍为 02:56:09；官方索引后续覆盖无法确认。
+直接读取 arXiv 官方 [cs.RO recent](https://arxiv.org/list/cs.RO/recent)、[cs.AI recent](https://arxiv.org/list/cs.AI/recent)、[cs.LG recent](https://arxiv.org/list/cs.LG/recent)、[cs.CV recent](https://arxiv.org/list/cs.CV/recent)，覆盖至 20 日公告及 17–18 日补充窗口，并回溯当月列表；RO 月列表 1219 条，其他大分类月列表仅前 2000 条，不声称全月穷尽。标题关键词宽召回后逐条核实摘要、作者、首次提交：去重候选 1396，主窗口 113、补充窗口 210、窗口外 1073。窗口数量不是全文阅读量；已知条目沿用保存的官方首次提交证据，新条目直接取官方摘要。
 
-关键词宽召回去重后 1170 项，其中主窗口候选 17、补充窗口 171、窗口外 982；这是候选池数量，不是全文阅读数量。17 项主窗口候选已核对摘要和首次提交时间，PASS 项执行相同五维权重的两次编辑评分，按均值筛选；论文、项目页与代码合并为一个事件。三篇已完成全文精读，其他雷达仅摘要核实。
+主窗口 88 项 PASS 执行相同五维权重的独立两次编辑评分，25 项 BLOCK；PASS 不等于全部刊载，正文优先技术份量与证据清晰度。排除项主要是纯感知/重建、驾驶专用、纯硬件、非具身应用与伦理治理，未因标题含 world model 或 VLA 自动入选。论文、主页、代码与权重合为同一事件。
 
-机构源检查涉及 GEAR、DeepMind、Skild、1X、Figure、RAI、TRI、Stanford、Berkeley、CMU、MIT、上海 AI 实验室、宇树、云深处，以及 CoRL/RSS/ICRA/IROS 和仿真器官方发布页。网页可达不等于这些机构所有入口已穷尽；PI 429、HF 超时与官方索引缺口均未解决，不能将本期称为完整自然日覆盖。
+已检查 GEAR、DeepMind、Skild、1X、Figure、RAI、TRI、Stanford、Berkeley、CMU、MIT、上海 AI 实验室、宇树、云深处及 CoRL/RSS/ICRA/IROS 官方入口，另做 GitHub 新建仓库和开源 Release 检索。入口可达不等于所有研究披露完整覆盖；PI 429、HF 超时及作者代码访问失败仍未解决，来源检查不完整不能表述为“当天没有其他资讯”。
 
-[精读索引](paper-reading/news/2026-11-18/README.md)：Magflow、TCP4D、RelayWAM 三篇笔记已完成；每篇一张方法图通过视觉审查，均无占位图，Grounding、八项 lint、质量/可读性审查与正式保存 SHA 校验通过。
+[本日精读索引](paper-reading/news/2026-11-19/README.md)：Phoenix、ECHO、AFFECT 及雷达最高分 WEVO 四篇笔记已完成；各一张方法图已视觉审查，无占位图，Grounding、八项 lint、质量/可读性审查和正式保存 SHA 校验均通过。其他雷达为摘要核实。
 
 ---
 
@@ -185,6 +198,7 @@
 
 | 日期 | 日报 | 精读 |
 | --- | --- | --- |
+| 2026-11-19 | [日报](news/2026-11-19.md) | [4 篇](paper-reading/news/2026-11-19/README.md) |
 | 2026-11-18 | [日报](news/2026-11-18.md) | [3 篇](paper-reading/news/2026-11-18/README.md) |
 | 2026-11-17 | [日报](news/2026-11-17.md) | [4 篇](paper-reading/news/2026-11-17/README.md) |
 | 2026-11-16 | [日报](news/2026-11-16.md) | [4 篇](paper-reading/news/2026-11-16/README.md) |
